@@ -16,10 +16,31 @@ popular_articles = data["popular_articles"]
 # Recommendation function
 def recommend_articles(user_id):
 
-    user_article_ids = interactions[
-        interactions["personId"] == user_id
-    ]["contentId"].unique()
+    # Convert entered ID and dataset IDs to strings
+    user_id = str(user_id).strip()
 
+    user_ids = (
+        interactions["personId"]
+        .astype(str)
+        .str.replace(r"\.0$", "", regex=True)
+        .str.strip()
+    )
+
+    # Find articles read by this user
+    user_article_ids = interactions.loc[
+        user_ids == user_id, "contentId"
+    ].unique()
+
+    print("Entered User ID:", user_id)
+    print("Reading history found:", len(user_article_ids))
+
+    # If user has no reading history, recommend popular articles
+    if len(user_article_ids) == 0:
+        return popular_articles[
+            ["contentId", "title", "views"]
+        ].head(5).to_dict("records")
+
+    # Find article indices
     read_indices = articles.index[
         articles["contentId"].isin(user_article_ids)
     ].tolist()
@@ -29,17 +50,22 @@ def recommend_articles(user_id):
             ["contentId", "title", "views"]
         ].head(5).to_dict("records")
 
+    # Calculate average similarity
     scores = similarity[read_indices].mean(axis=0)
 
+    # Create recommendations
     recommendations = articles.copy()
     recommendations["score"] = scores
 
+    # Exclude articles already read by the user
     recommendations = recommendations[
         ~recommendations["contentId"].isin(user_article_ids)
     ]
 
+    # Return top 5 articles
     return recommendations.sort_values(
-        by="score", ascending=False
+        by="score",
+        ascending=False
     )[["contentId", "title", "score"]].head(5).to_dict("records")
 
 
@@ -51,9 +77,7 @@ def home():
     user_id = ""
 
     if request.method == "POST":
-
-        user_id = request.form["user_id"]
-
+        user_id = request.form["user_id"].strip()
         recommendations = recommend_articles(user_id)
 
     return render_template(
