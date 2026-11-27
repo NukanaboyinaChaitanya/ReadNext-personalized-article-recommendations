@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Article Recommendation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Article Recommendation System</h1>
+        <p>Get personalized article recommendations based on your reading history.</p>
+
+        <form method="POST">
+            <input
+                type="text"
+                name="user_id"
+                placeholder="Enter User ID"
+                required
+            >
+
+            <button type="submit">Get Recommendations</button>
+        </form>
+
+        {% if recommendations %}
+            <h2>Top 5 Recommended Articles</h2>
+
+            {% for article in recommendations %}
+                <div class="article">
+                    <h3>{{ article.title }}</h3>
+                    <p>Article ID: {{ article.contentId }}</p>
+
+                    {% if article.score is defined %}
+                        <p>Similarity Score: {{ "%.4f"|format(article.score) }}</p>
+                    {% else %}
+                        <p>Views: {{ article.views }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+    </div>
+
+</body>
+</html>
